@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DecodeLabs — Project 3: Tech Stack Recommender</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --cream:   #f5f0e8;
+  --paper:   #faf7f2;
+  --warm:    #e8dfc8;
+  --rust:    #c4501a;
+  --rust2:   #d96030;
+  --navy:    #1a2340;
+  --navy2:   #253060;
+  --gold:    #b8860b;
+  --gold2:   #d4a017;
+  --muted:   #7a7260;
+  --border:  rgba(26,35,64,0.12);
+  --border2: rgba(26,35,64,0.22);
+  --shadow:  0 8px 40px rgba(26,35,64,0.10);
+  --display: 'Playfair Display', Georgia, serif;
+  --mono:    'DM Mono', monospace;
+  --sans:    'DM Sans', sans-serif;
+}
+
+html,body { min-height:100vh; background:var(--cream); color:var(--navy); font-family:var(--sans); overflow-x:hidden; }
+
+/* Subtle halftone texture */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image: radial-gradient(circle, rgba(26,35,64,0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events:none; z-index:0;
+}
+
+.page { position:relative; z-index:1; max-width:960px; margin:0 auto; padding:60px 24px 100px; }
+
+/* ── MASTHEAD ── */
+.masthead {
+  border-top: 3px solid var(--navy);
+  border-bottom: 1px solid var(--border2);
+  padding: 24px 0 20px;
+  margin-bottom: 52px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.masthead-left {}
+
+.issue-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.masthead-title {
+  font-family: var(--display);
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 900;
+  line-height: 0.95;
+  color: var(--navy);
+  letter-spacing: -0.02em;
+}
+
+.masthead-title em { color: var(--rust); font-style: normal; }
+
+.masthead-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.masthead-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  line-height: 1.8;
+}
+
+/* ── TWO-COLUMN LAYOUT ── */
+.body-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 40px;
+  align-items: start;
+}
+
+/* ── INPUT SECTION ── */
+.input-section {}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rust);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.section-head {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.section-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+/* ── SKILL CHIPS INPUT ── */
+.chip-area {
+  background: var(--paper);
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-height: 80px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  cursor: text;
+  transition: border-color 0.2s;
+  margin-bottom: 12px;
+}
+
+.chip-area:focus-within { border-color: var(--rust); box-shadow: 0 0 0 3px rgba(196,80,26,0.07); }
+
+.chip {
+  background: var(--navy);
+  color: var(--cream);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 5px 10px 5px 12px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: chipIn 0.2s ease;
+}
+
+@keyframes chipIn { from { opacity:0; transform: scale(0.85); } to { opacity:1; transform: scale(1); } }
+
+.chip-remove {
+  background: rgba(255,255,255,0.25);
+  border: none;
+  color: var(--cream);
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.chip-remove:hover { background: rgba(255,255,255,0.45); }
+
+.chip-input {
+  border: none; outline: none; background: transparent;
+  font-family: var(--mono); font-size: 13px;
+  color: var(--navy); caret-color: var(--rust);
+  flex: 1; min-width: 120px;
+}
+
+.chip-input::placeholder { color: var(--muted); }
+
+.chip-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+
+/* ── QUICK PICKS ── */
+.quick-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.quick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 28px;
+}
+
+.quick-btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  color: var(--navy2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.quick-btn:hover { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+
+/* ── PROFILE PRESETS ── */
+.preset-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.preset-btn {
+  background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preset-btn:hover { background: var(--warm); border-color: var(--rust); }
+
+.preset-name {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 2px;
+}
+
+.preset-tags {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ── RUN BUTTON ── */
+.run-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--navy);
+  color: var(--cream);
+  border: none;
+  border-radius: 10px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.run-btn:hover { background: var(--navy2); transform: translateY(-2px); box-shadow: var(--shadow); }
+.run-btn:active { transform: translateY(0); }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ── SIDEBAR ── */
+.sidebar {}
+
+/* IPO status */
+.ipo-bar {
+  background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ipo-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  transition: all 0.3s;
+}
+
+.ipo-row:last-child { border-bottom: none; }
+
+.ipo-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border2);
+  margin-right: 12px;
+  flex-shrink: 0;
+  transition: all 0.3s;
+}
+
+.ipo-row.active .ipo-dot { background: var(--rust); box-shadow: 0 0 6px var(--rust2); }
+.ipo-row.done .ipo-dot { background: var(--gold); }
+
+.ipo-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--navy);
+  text-transform: uppercase;
+  flex: 1;
+}
+
+.ipo-detail {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ── RESULTS ── */
+.results-section {
+  margin-top: 40px;
+  animation: fadeUp 0.4s ease;
+}
+
+@keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+
+.results-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--navy);
+}
+
+.results-title {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.results-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Result cards */
+.result-card {
+  background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 16px;
+  align-items: start;
+  transition: all 0.2s;
+  animation: cardIn 0.4s ease backwards;
+}
+
+.result-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--rust); }
+.result-card:nth-child(1) { animation-delay: 0.05s; }
+.result-card:nth-child(2) { animation-delay: 0.12s; }
+.result-card:nth-child(3) { animation-delay: 0.19s; }
+
+@keyframes cardIn { from { opacity:0; transform: translateX(-12px); } to { opacity:1; transform: translateX(0); } }
+
+.rank-badge {
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.rank-1 { background: var(--navy); color: var(--gold2); }
+.rank-2 { background: var(--warm); color: var(--navy); }
+.rank-3 { background: var(--paper); color: var(--muted); border: 1px solid var(--border2); }
+
+.card-body {}
+
+.card-title {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+
+.card-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.score-bar-wrap {
+  height: 6px;
+  background: var(--warm);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.score-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--rust);
+  transition: width 0.8s cubic-bezier(.4,0,.2,1);
+}
+
+.score-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.score-val {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--rust);
+  line-height: 1;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.score-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── SCORE TABLE ── */
+.score-table {
+  background: var(--paper);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.score-table-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--navy);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,240,232,0.7);
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background 0.15s;
+}
+
+.score-row:last-child { border-bottom: none; }
+.score-row:hover { background: var(--warm); }
+
+.score-row-name {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--navy);
+}
+
+.score-row-bar {
+  width: 60px; height: 4px;
+  background: var(--warm);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.score-row-fill {
+  height: 100%;
+  background: var(--rust);
+  border-radius: 2px;
+}
+
+.score-row-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  min-width: 36px;
+}
+
+/* ── COLD START WARNING ── */
+.cold-start-warn {
+  background: #fff8f0;
+  border: 1px solid rgba(196,80,26,0.3);
+  border-left: 4px solid var(--rust);
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--navy);
+  margin-top: 20px;
+  display: none;
+}
+
+/* ── EXPLAINER BOX ── */
+.explainer {
+  background: var(--navy);
+  color: var(--cream);
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.explainer-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold2);
+  margin-bottom: 8px;
+}
+
+.explainer-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(245,240,232,0.8);
+}
+
+.explainer-formula {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--gold2);
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 6px;
+}
+
+/* ── MOBILE ── */
+@media (max-width: 720px) {
+  .body-grid { grid-template-columns: 1fr; }
+  .preset-grid { grid-template-columns: 1fr; }
+  .masthead { flex-direction: column; gap: 12px; }
+  .masthead-right { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- MASTHEAD -->
+  <header class="masthead">
+    <div class="masthead-left">
+      <div class="issue-line">DecodeLabs · Project 3 · Batch 2026</div>
+      <h1 class="masthead-title">Tech Stack<br><em>Recommender</em></h1>
+    </div>
+    <div class="masthead-right">
+      <div class="masthead-sub">
+        Content-Based Filtering<br>
+        TF-IDF · Cosine Similarity<br>
+        Top-3 Output · Cold Start Safe
+      </div>
+    </div>
+  </header>
+
+  <div class="body-grid">
+
+    <!-- LEFT: INPUT + RESULTS -->
+    <div>
+      <div class="input-section">
+        <div class="section-label">Phase 1 — Input</div>
+        <h2 class="section-head">Enter your skills</h2>
+        <p class="section-desc">Type a skill and press <kbd style="font-family:var(--mono);font-size:11px;background:var(--warm);padding:2px 6px;border-radius:4px;border:1px solid var(--border2)">Enter</kbd> or <kbd style="font-family:var(--mono);font-size:11px;background:var(--warm);padding:2px 6px;border-radius:4px;border:1px solid var(--border2)">,</kbd> to add it. Minimum 3 skills required for accurate matching.</p>
+
+        <div class="chip-area" id="chip-area" onclick="document.getElementById('skill-input').focus()">
+          <input
+            type="text"
+            id="skill-input"
+            class="chip-input"
+            placeholder="e.g. Python, Docker, Machine Learning..."
+            autocomplete="off"
+          />
+        </div>
+        <p class="chip-hint" id="chip-hint">0 skills added · need at least 3</p>
+
+        <div class="quick-label">Quick-add popular skills</div>
+        <div class="quick-grid" id="quick-grid"></div>
+
+        <div class="preset-label">Try a preset profile</div>
+        <div class="preset-grid" id="preset-grid"></div>
+
+        <button class="run-btn" id="run-btn" onclick="runEngine()" disabled>
+          Run Matchmaker Engine →
+        </button>
+
+        <div class="cold-start-warn" id="cold-warn">
+          ⚠ Cold Start: none of your skills matched the vocabulary. Try using terms from the quick-add list above.
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="results-section" style="display:none"></div>
+    </div>
+
+    <!-- RIGHT: SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- IPO Status -->
+      <div class="ipo-bar">
+        <div class="ipo-row" id="ipo-input">
+          <div class="ipo-dot"></div>
+          <div class="ipo-name">Input</div>
+          <div class="ipo-detail">User skills</div>
+        </div>
+        <div class="ipo-row" id="ipo-tfidf">
+          <div class="ipo-dot"></div>
+          <div class="ipo-name">Vectorize</div>
+          <div class="ipo-detail">TF-IDF weights</div>
+        </div>
+        <div class="ipo-row" id="ipo-score">
+          <div class="ipo-dot"></div>
+          <div class="ipo-name">Score</div>
+          <div class="ipo-detail">Cosine similarity</div>
+        </div>
+        <div class="ipo-row" id="ipo-sort">
+          <div class="ipo-dot"></div>
+          <div class="ipo-name">Sort</div>
+          <div class="ipo-detail">Descending rank</div>
+        </div>
+        <div class="ipo-row" id="ipo-filter">
+          <div class="ipo-dot"></div>
+          <div class="ipo-name">Filter</div>
+          <div class="ipo-detail">Top-3 output</div>
+        </div>
+      </div>
+
+      <!-- All scores table (populated after run) -->
+      <div id="score-table-wrap" style="display:none">
+        <div class="section-label" style="margin-bottom:10px">All role scores</div>
+        <div class="score-table">
+          <div class="score-table-head">
+            <span>Role</span>
+            <span>Match</span>
+            <span>Score</span>
+          </div>
+          <div id="score-table-body"></div>
+        </div>
+      </div>
+
+      <!-- Explainer -->
+      <div class="explainer">
+        <div class="explainer-label">// Why cosine similarity?</div>
+        <p class="explainer-text">Euclidean distance is fooled by vector magnitude — a long job description and a short one with identical skills look far apart. Cosine measures the <em>angle</em> between vectors. Only the orientation of your interests matters, not how many skills you have.</p>
+        <div class="explainer-formula">cos(θ) = A·B / ‖A‖‖B‖ → 0 to 1</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── KNOWLEDGE BASE (mirrors recommender.py) ──
+const JOB_ROLES = [
+  {title:"Data Scientist",       emoji:"📊", skills:"python machine learning data analysis statistics numpy pandas scikit-learn tensorflow deep learning sql visualization jupyter", desc:"Build predictive models and extract insights from large datasets."},
+  {title:"DevOps Engineer",      emoji:"⚙️", skills:"aws docker kubernetes linux ci cd git jenkins ansible terraform cloud automation bash scripting", desc:"Bridge development and operations through automation and cloud infrastructure."},
+  {title:"Backend Developer",    emoji:"🖥️", skills:"python java nodejs sql rest api django flask databases postgresql mongodb microservices git", desc:"Design and maintain server-side logic, APIs, and databases."},
+  {title:"Frontend Developer",   emoji:"🎨", skills:"javascript react html css typescript nodejs redux ui ux figma responsive design web", desc:"Build interactive user interfaces and web experiences."},
+  {title:"ML Engineer",          emoji:"🤖", skills:"python tensorflow pytorch machine learning deep learning neural networks gpu cuda mlops model deployment docker", desc:"Deploy and scale machine learning models into production systems."},
+  {title:"Cloud Architect",      emoji:"☁️", skills:"aws azure google cloud kubernetes terraform docker networking security iam cost optimization devops", desc:"Design scalable cloud infrastructure and multi-cloud strategies."},
+  {title:"Data Engineer",        emoji:"🔧", skills:"python sql spark hadoop etl pipelines airflow kafka data warehousing bigquery snowflake dbt", desc:"Build and maintain data pipelines and warehousing systems."},
+  {title:"Cybersecurity Analyst",emoji:"🔒", skills:"networking security linux firewalls penetration testing ethical hacking siem soc incident response python", desc:"Protect systems from threats through monitoring and ethical hacking."},
+  {title:"Full Stack Developer", emoji:"🌐", skills:"javascript react nodejs python django sql html css rest api docker git databases", desc:"Build complete web applications from frontend to backend."},
+  {title:"AI Research Engineer", emoji:"🔬", skills:"python pytorch tensorflow mathematics statistics research papers deep learning nlp computer vision transformers", desc:"Advance AI through research in deep learning and novel architectures."},
+  {title:"Site Reliability Eng.",emoji:"📡", skills:"linux python kubernetes monitoring observability prometheus grafana ci cd automation cloud incident management", desc:"Ensure system reliability, uptime, and performance at scale."},
+  {title:"Database Admin",       emoji:"🗄️", skills:"sql postgresql mysql oracle database design indexing performance tuning backup recovery replication", desc:"Design, optimize, and maintain enterprise database systems."},
+];
+
+const QUICK_SKILLS = ["Python","Machine Learning","Docker","JavaScript","SQL","AWS","React","Kubernetes","TensorFlow","Linux","Node.js","Statistics","Git","Networking","Spark"];
+
+const PRESETS = [
+  {name:"AI Engineer",   tags:["Python","Machine Learning","TensorFlow"], skills:["python","machine learning","tensorflow","statistics","deep learning"]},
+  {name:"DevOps Pro",    tags:["Docker","K8s","AWS"],                     skills:["docker","kubernetes","aws","linux","ci cd","automation"]},
+  {name:"Web Dev",       tags:["React","Node.js","SQL"],                  skills:["javascript","react","nodejs","html","css","sql"]},
+  {name:"Data Analyst",  tags:["Python","SQL","Statistics"],              skills:["python","sql","statistics","pandas","visualization","data analysis"]},
+];
+
+// ── TF-IDF IMPLEMENTATION ──
+function buildVocab(docs) {
+  const vocab = new Set();
+  docs.forEach(doc => doc.toLowerCase().split(/\s+/).forEach(t => vocab.add(t)));
+  return [...vocab].sort();
+}
+
+function termFreq(doc, term) {
+  const tokens = doc.toLowerCase().split(/\s+/);
+  const count = tokens.filter(t => t === term).length;
+  return count / tokens.length;
+}
+
+function idf(docs, term) {
+  const df = docs.filter(d => d.toLowerCase().includes(term)).length;
+  return df === 0 ? 0 : Math.log(docs.length / df);
+}
+
+function tfidfVector(doc, vocab, docs) {
+  return vocab.map(term => termFreq(doc, term) * idf(docs, term));
+}
+
+function cosineSim(a, b) {
+  const dot = a.reduce((s,v,i) => s + v*b[i], 0);
+  const magA = Math.sqrt(a.reduce((s,v) => s + v*v, 0));
+  const magB = Math.sqrt(b.reduce((s,v) => s + v*v, 0));
+  if (magA === 0 || magB === 0) return 0;
+  return dot / (magA * magB);
+}
+
+// Build engine at load
+const ALL_DOCS  = JOB_ROLES.map(r => r.skills);
+const VOCAB     = buildVocab(ALL_DOCS);
+const ROLE_VECS = ALL_DOCS.map(d => tfidfVector(d, VOCAB, ALL_DOCS));
+
+function recommend(userSkills) {
+  const query = userSkills.join(" ").toLowerCase();
+  const userVec = tfidfVector(query, VOCAB, ALL_DOCS);
+  const scored = JOB_ROLES.map((role, i) => ({
+    ...role,
+    score: cosineSim(userVec, ROLE_VECS[i])
+  }));
+  return scored.sort((a,b) => b.score - a.score);
+}
+
+// ── CHIP INPUT STATE ──
+let chips = [];
+
+function addChip(val) {
+  const clean = val.trim().toLowerCase();
+  if (!clean || chips.includes(clean)) return;
+  chips.push(clean);
+  renderChips();
+}
+
+function removeChip(idx) {
+  chips.splice(idx, 1);
+  renderChips();
+}
+
+function renderChips() {
+  const area = document.getElementById('chip-area');
+  const input = document.getElementById('skill-input');
+  area.querySelectorAll('.chip').forEach(c => c.remove());
+  chips.forEach((chip, i) => {
+    const el = document.createElement('div');
+    el.className = 'chip';
+    el.innerHTML = `<span>${chip}</span><button class="chip-remove" onclick="removeChip(${i})">×</button>`;
+    area.insertBefore(el, input);
+  });
+  const hint = document.getElementById('chip-hint');
+  const n = chips.length;
+  hint.textContent = n === 0 ? '0 skills added · need at least 3'
+    : n < 3 ? `${n} skill${n>1?'s':''} added · need ${3-n} more`
+    : `${n} skills added · ready to run`;
+  hint.style.color = n >= 3 ? '#b8860b' : 'var(--muted)';
+  document.getElementById('run-btn').disabled = n < 3;
+}
+
+document.getElementById('skill-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addChip(e.target.value);
+    e.target.value = '';
+  } else if (e.key === 'Backspace' && e.target.value === '' && chips.length) {
+    chips.pop(); renderChips();
+  }
+});
+
+// ── QUICK SKILL BUTTONS ──
+const qg = document.getElementById('quick-grid');
+QUICK_SKILLS.forEach(s => {
+  const btn = document.createElement('button');
+  btn.className = 'quick-btn';
+  btn.textContent = s;
+  btn.onclick = () => { addChip(s); btn.style.background='var(--navy)'; btn.style.color='var(--cream)'; };
+  qg.appendChild(btn);
+});
+
+// ── PRESET BUTTONS ──
+const pg = document.getElementById('preset-grid');
+PRESETS.forEach(p => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn';
+  btn.innerHTML = `<div class="preset-name">${p.name}</div><div class="preset-tags">${p.tags.join(' · ')}</div>`;
+  btn.onclick = () => { chips = [...p.skills]; renderChips(); };
+  pg.appendChild(btn);
+});
+
+// ── IPO ANIMATION ──
+const IPO_STAGES = ['ipo-input','ipo-tfidf','ipo-score','ipo-sort','ipo-filter'];
+function animateIPO(cb) {
+  IPO_STAGES.forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+  });
+  let i = 0;
+  const tick = () => {
+    if (i < IPO_STAGES.length) {
+      if (i > 0) document.getElementById(IPO_STAGES[i-1]).classList.replace('active','done');
+      document.getElementById(IPO_STAGES[i]).classList.add('active');
+      i++;
+      setTimeout(tick, 280);
+    } else {
+      document.getElementById(IPO_STAGES[i-1]).classList.replace('active','done');
+      cb();
+    }
+  };
+  tick();
+}
+
+// ── RUN ENGINE ──
+function runEngine() {
+  if (chips.length < 3) return;
+  document.getElementById('cold-warn').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('score-table-wrap').style.display = 'none';
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('run-btn').textContent = 'Running...';
+
+  animateIPO(() => {
+    const allScored = recommend(chips);
+    const top3 = allScored.slice(0, 3);
+    const maxScore = allScored[0].score;
+
+    document.getElementById('run-btn').disabled = false;
+    document.getElementById('run-btn').textContent = 'Run Matchmaker Engine →';
+
+    if (maxScore === 0) {
+      document.getElementById('cold-warn').style.display = 'block';
+      return;
+    }
+
+    // Render result cards
+    const section = document.getElementById('results-section');
+    section.style.display = 'block';
+    section.innerHTML = `
+      <div class="results-section">
+        <div class="results-header">
+          <div class="results-title">Your Top 3 Career Paths</div>
+          <div class="results-meta">Skills: ${chips.map(c=>`<span style="font-family:var(--mono);font-size:10px">${c}</span>`).join(', ')}</div>
+        </div>
+        ${top3.map((r,i) => `
+          <div class="result-card">
+            <div>
+              <div class="rank-badge rank-${i+1}">${i+1}</div>
+            </div>
+            <div class="card-body">
+              <div class="card-title">${r.emoji} ${r.title}</div>
+              <div class="card-desc">${r.desc}</div>
+              <div class="score-bar-wrap">
+                <div class="score-bar" style="width:${r.score/maxScore*100}%"></div>
+              </div>
+              <div class="score-labels">
+                <span>cosine similarity</span>
+                <span>${(r.score*100).toFixed(1)}% match</span>
+              </div>
+            </div>
+            <div>
+              <div class="score-val">${(r.score*100).toFixed(0)}%</div>
+              <div class="score-label">Match</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+
+    // Full score table
+    const tbody = document.getElementById('score-table-body');
+    tbody.innerHTML = allScored.map(r => `
+      <div class="score-row">
+        <span class="score-row-name">${r.emoji} ${r.title}</span>
+        <div class="score-row-bar"><div class="score-row-fill" style="width:${maxScore>0?r.score/maxScore*100:0}%"></div></div>
+        <span class="score-row-num">${(r.score*100).toFixed(1)}%</span>
+      </div>`).join('');
+    document.getElementById('score-table-wrap').style.display = 'block';
+  });
+}
+</script>
+</body>
+</html>
